@@ -34,7 +34,7 @@ system, its logs and the measurement artifacts, opened on a call.
 | 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | — |
 | 13 | Sports performance platform | Event-driven AI | 10 services, 9,358 lines of Python in 12 modules, 6 Kafka topics; 993 unit tests at 71 % statement coverage | [sports-1](frames/sports-1.webp) |
 
-Six of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
+Eight of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
 rather show a measured table than a staged screenshot.
 
 ---
