@@ -26,7 +26,7 @@ system, its logs and the measurement artifacts, opened on a call.
 | 04 | Private Cloud & Kubernetes Lab | Cloud-native | Multi-node K3s, ArgoCD, Longhorn distributed storage | — |
 | 05 | PROJECT NEXUS | Multi-agent platform | 834 backend tests pass / 9 skip (843 collected), 18 e2e specs; 163 agents registered in the running deck | [nexus-1](frames/nexus-1.webp) |
 | 06 | Local Windows SecOps AI team | Local AI security | 798 offline Python tests + 73 JS tests, no network and no model server required | [secops-1](frames/secops-1.webp), [secops-2](frames/secops-2.webp) |
-| 07 | AI System Enterprise Audit | Windows systems | 50 PowerShell modules on one output schema; 29 Vitest + 14 Rust tests, `svelte-check` 0 errors | — |
+| 07 | AI System Enterprise Audit | Windows systems | 50 PowerShell modules on one output schema; 29 Vitest + 14 Rust + 616 PowerShell assertions, `svelte-check` 0 errors | [audit-1](frames/audit-1.webp), [audit-2](frames/audit-2.webp) |
 | 08 | Universal MCP Server | MCP / DevOps tooling | 500 tests; 55 tools by registration (50 read-only, a 5-tool write group off by default), 3 resources, 12 prompts | [mcp-1](frames/mcp-1.webp) |
 | 09 | Hand-written Triton kernels | GPU / kernels | 195 pytest tests, 64 of them passing with no GPU present; over the 8 committed runs, 52 compared A/B cells split 35 WITHIN NOISE / 12 faster / 5 slower | [triton-1](frames/triton-1.webp), [triton-2](frames/triton-2.webp) |
 | 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | [superstep-1](frames/superstep-1.webp) |
@@ -34,10 +34,11 @@ system, its logs and the measurement artifacts, opened on a call.
 | 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | [doctor-1](frames/doctor-1.webp), [doctor-2](frames/doctor-2.webp) |
 | 13 | Sports performance platform | Event-driven AI | 10 services, 11 209 lines of Python in the service code, 23 topic names over nine domains; 310 tests pass / 18 skip | [sports-1](frames/sports-1.webp), [sports-2](frames/sports-2.webp) |
 
-Four of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
-rather show a measured table than a staged screenshot. The audit framework is the fourth — its browser
-preview refuses to show data without the native shell, and the report dashboard it generates renders
-four empty charts, which is a defect I would rather state than photograph.
+Three of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
+rather show a measured table than a staged screenshot. The audit framework used to be one of them — its
+browser preview refuses to show data without the native shell, and the report dashboard it generated
+rendered four empty charts. That turned out to be a defect rather than a limitation, so it was fixed and
+the dashboard is framed below.
 
 ---
 
@@ -79,6 +80,35 @@ something executable. Six contract-validated A2A message kinds, each traced per 
 against a real PostgreSQL 18 and a real Redis 7, because tests that skip when a service is missing
 would otherwise report green. Under active construction — Phases 1–4 and P5-1…P5-3 closed and
 verified.
+
+### AI System Enterprise Audit
+
+![The generated report dashboard with its five count cards and two drawn charts](frames/audit-1.webp)
+
+![One module's report open in the dashboard modal, showing recorded runtime and CUDA values](frames/audit-2.webp)
+
+Fifty diagnostic modules on one output schema, driven by a native Tauri 2 + Svelte app: run one module
+or a full pass, watch the log stream, read the scores back as history. The audited surface is the
+AI-infrastructure path — GPU compute and VRAM state, model runtimes, Docker and K3s hosts, drivers,
+firmware, thermal limits. Measured on this checkout: 29 Vitest tests, 14 Rust tests and 616 assertions
+across the six PowerShell suites, all passing, and `svelte-check` with 0 errors and 0 warnings.
+
+These two frames replaced a rejection, and the reason is worth stating. The report dashboard had been
+thrown away at the capture stage because its four Chart.js panels rendered at the canvas default with
+nothing drawn and a literal `if () {` sat above an empty Failed Modules table. Both were generator
+defects of the same family. The payload was escaped for a JavaScript string literal, so the lexer
+unescaped it once before `JSON.parse` ever saw it — the call threw and every line after it, including
+all four charts, never ran; and a JavaScript-style `if (...) { … }` had been written inside a PowerShell
+here-string, which expands variables but does not run control flow, so the page printed the condition as
+text. The generator now publishes the payload as inert JSON text read back with `textContent`, wraps the
+array only when `ConvertTo-Json` has unwrapped it into an object, and builds the failed-modules card
+before the markup. The regenerated file is 2 388 443 bytes, draws four charts with real data, and lists
+all 50 diagnostics; the discarded version is kept beside it as `Dashboard-2026-11-19.html.bak`.
+
+The frame itself is honest about its age: the counts come from the module reports recorded on 2026-11-19,
+re-rendered on 2026-12-08. Producing fresh ones costs real GPU time — the suite includes a 60-second
+thermal-load module and an 8-second matrix-multiply benchmark — so the recorded pass is presented rather
+than re-run for a picture.
 
 ### Universal MCP Server
 
@@ -196,7 +226,8 @@ recording is a click that changes system state.
 Not a claim — a procedure, run on 2026-12-06 against the live dashboards, re-run on 2026-12-07 for
 the sports frames, and re-run again the same day for the Doctor, AOS-Architect and Superstep frames.
 The Triton pages and the two agent frames were captured a third time the same day, with a submitted
-question and a finished run on screen.
+question and a finished run on screen. The two audit frames were captured on 2026-12-08, after the
+generator defect that made their subject unusable was found and fixed.
 
 1. A throwaway headless Chrome (its own `--user-data-dir`, no personal profile) drives each
    interface over CDP at 1440×814 and the frame is published at 1200×679. The profile keeps its own
@@ -242,12 +273,22 @@ question and a finished run on screen.
 | sports-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | triton-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | triton-2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| audit-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| audit-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Three frames were thrown away rather than published. Two were rejected by this gate: an artifacts view
-where every row carried a local test path, and an overview whose server list includes a trading system
-that is not mine to exhibit. The third was the AI System Audit report dashboard — it cleared the gate,
-but its four charts rendered at the canvas default with nothing drawn and a template fragment leaked
-into the Failed Modules card, so it photographs a generator defect instead of a running system.
+Two frames were rejected by this gate rather than published: an artifacts view where every row carried
+a local test path, and an overview whose server list includes a trading system that is not mine to
+exhibit. A third frame — the AI System Audit report dashboard — cleared the gate and was still thrown
+away, because its four charts rendered at the canvas default with nothing drawn and a template fragment
+sat above an empty table. That one was a real defect in the generator; it is described under
+[Audit](#ai-system-enterprise-audit), and the two audit frames in the table above are the regenerated
+output, not the discarded picture.
+
+The audit frames are the one place where the raw and the visible columns differ by a lot: the page
+embeds 2.3 MB of real module reports, so the raw scan counts 319 host-name hits, 192 Windows paths, 76
+private addresses and 10 MAC addresses inside it. The visible column is 0 because the scan strips
+`script`, `style`, `template`, `noscript`, `link` and `meta` before measuring — what a viewer can see is
+what gets judged, and the scrubber rewrote 35 markers in the one report that was opened on camera.
 
 One frame — the Doctor's Command Center — shows a system at rest on purpose, and two panels inside the
 Sports frames, the pose-upload form and the voice-coach transcript, stay empty until a file or a live
