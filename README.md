@@ -32,7 +32,7 @@ system, its logs and the measurement artifacts, opened on a call.
 | 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | — |
 | 11 | AOS-Architect (Nutanix L3 support agent) | Enterprise AI agent | 46 tests in 8 s; 8 Prism Central tools; pgvector hybrid search + cross-encoder re-rank | — |
 | 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | — |
-| 13 | Sports performance platform | Event-driven AI | 10 services, 9,358 lines of Python in 12 modules, 6 Kafka topics; 993 unit tests at 71 % statement coverage | [sports-1](frames/sports-1.webp) |
+| 13 | Sports performance platform | Event-driven AI | 10 services, 11 209 lines of Python in the service code, 23 topic names over nine domains; 310 tests pass / 18 skip | [sports-1](frames/sports-1.webp), [sports-2](frames/sports-2.webp) |
 
 Eight of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
 rather show a measured table than a staged screenshot.
@@ -91,40 +91,63 @@ leaking its timing.
 
 ### Sports performance platform
 
-![Sports deck](frames/sports-1.webp)
+![Sports deck overview](frames/sports-1.webp)
+![Sports analytics](frames/sports-2.webp)
 
 Pose analysis, velocity-based training, biometrics, blood-test interpretation, nutrition and a voice
 coach on an event spine over Kafka, with TimescaleDB continuous aggregates, MinIO and Redis behind
-them under SASL-authenticated listeners, and a Next.js backend-for-frontend in front. The frame
-above is authenticated and empty: the workstation was wiped in November and the seed volumes went
-with it. The front-end maps upstream failures to 502/504 instead of rendering invented numbers,
-which is the reason an empty deck is a truthful screenshot.
+them under SASL-authenticated listeners, and a Next.js backend-for-frontend in front.
+
+These two frames replace an earlier pair that showed the same interface empty: the November wipe took
+the seed volumes with it, and the deck was published as an honest blank. On 2026-12-07 a synthetic
+dataset was loaded so the panels can be seen doing their work — 48 sessions, 636 working sets,
+400 300 kg, 0.60 m/s mean velocity, 3/3 sources live — and every panel that reads it is labelled
+`DEMO LAB (SYNTHETIC)` on screen rather than presented as an athlete's record. The two panels that
+are still empty, the pose-upload form and the voice transcript, need a file or a live socket; filling
+them would have meant changing system state for a picture. The front-end still maps upstream failures
+to 502/504 instead of rendering invented numbers.
 
 ---
 
-## The stack in 39 seconds
+## The stack in 51 seconds
 
-![Recording poster](media/v1-poster.webp)
+![The whole capture as a looping teaser](media/teaser.webp)
 
-[`media/v1.webm`](media/v1.webm) — 39 s, VP9, 1418×802, no audio. SecOps dashboard → AI control
-plane overview → model catalog → NEXUS agents → MCP dashboard → sports deck. The motion is scrolling
-and live numbers; nothing in the recording is a click that changes system state.
+That loop is the recording itself: 51 frames sampled evenly out of the 153, 900×509, 1.1 MB. It is
+here because a `.webm` committed to a repository is not viewable on GitHub — the file is offered as
+"View raw", and at that size GitHub refuses even the raw view, so the only way to watch it was to
+download it. An animated WebP is an image to GitHub's renderer, so it plays in the page.
+
+The full-length, full-resolution recording is
+[`media/v2.webm`](media/v2.webm) — 51 s, VP9, 1418×802, no audio, 2.6 MB — and the page that streams
+it in a real player is <https://deyan-peshev.vercel.app/showcase#video>.
+
+SecOps dashboard → AI control plane overview → model catalog → NEXUS agents → MCP dashboard → the
+sports deck, touring four sections of it. The motion is scrolling and live numbers; nothing in the
+recording is a click that changes system state.
 
 ---
 
 ## How these frames were made safe to publish
 
-Not a claim — a procedure, run on 2026-12-06 against the live dashboards.
+Not a claim — a procedure, run on 2026-12-06 against the live dashboards and re-run on 2026-12-07
+for the sports frames.
 
 1. A throwaway headless Chrome (its own `--user-data-dir`, no personal profile) drives each
    interface over CDP at 1440×900.
 2. Before every capture, the host name and every Windows absolute path are replaced **in the DOM** —
    in text nodes and in attributes, because the host string also appeared in a `title` attribute.
-   A `MutationObserver` re-applies it, since these dashboards poll and would otherwise re-render the
-   value back. The replacement is rejected if it still matches the pattern it replaces, which is a
-   loop I actually hit once.
+   The walk covers descendant attributes, not just the root's; that gap was found by testing the
+   scrubber against a marker I planted myself rather than against a page I hoped was clean. A
+   `MutationObserver` re-applies the rewrite where a dashboard polls the value back, and the wait
+   before each shot is what catches the re-render in the sports deck. The replacement is rejected if
+   it still matches the pattern it replaces, which is a loop I actually hit once.
 3. The DOM is then scanned for the markers that matter on this machine, and only after that the
-   screenshot is taken — so the number describes the pixels.
+   screenshot is taken — so the number describes the pixels. Every probe counts globally: a
+   non-global regex caps a match count at 1, which would turn forty leaks into a publishable one.
+4. The probe is tested before it is trusted — a host name, a UNC path, a Windows path and an e-mail
+   are written into the live page, and the scan must report them (measured: 5 / 1 / 2 / 1) before the
+   rewrite and nothing after it. A gate that has never seen a positive is not a gate.
 
 | Frame | host name | e-mail | WSL UNC | Unix home | token / tunnel | absolute paths |
 |---|---|---|---|---|---|---|
@@ -135,10 +158,13 @@ Not a claim — a procedure, run on 2026-12-06 against the live dashboards.
 | nexus-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | mcp-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sports-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| sports-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Two frames were thrown away by this gate rather than published: an artifacts view where every row
 carried a local test path, and an overview whose server list includes a trading system that is not
-mine to exhibit.
+mine to exhibit. Two more were left out for the opposite reason — the pose-upload form and the
+voice-coach transcript are empty until a file or a live socket arrives, and making them look busy
+would have meant changing the system to decorate a screenshot.
 
 ## What this page does not claim
 
