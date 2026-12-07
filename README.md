@@ -29,12 +29,12 @@ system, its logs and the measurement artifacts, opened on a call.
 | 07 | AI System Enterprise Audit | Windows systems | 50 PowerShell modules on one output schema; 29 Vitest + 14 Rust tests, `svelte-check` 0 errors | — |
 | 08 | Universal MCP Server | MCP / DevOps tooling | 500 tests; 55 tools by registration (50 read-only, a 5-tool write group off by default), 3 resources, 12 prompts | [mcp-1](frames/mcp-1.webp) |
 | 09 | Hand-written Triton kernels | GPU / kernels | 195 pytest tests, 64 of them passing with no GPU present; 45 WITHIN NOISE / 10 faster / 13 slower recorded A/B outcomes | — |
-| 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | — |
-| 11 | AOS-Architect (Nutanix L3 support agent) | Enterprise AI agent | 46 tests in 8 s; 8 Prism Central tools; pgvector hybrid search + cross-encoder re-rank | — |
-| 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | — |
+| 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | [superstep-1](frames/superstep-1.webp) |
+| 11 | AOS-Architect (Nutanix L3 support agent) | Enterprise AI agent | 46 tests in 8 s; 8 Prism Central tools; pgvector hybrid search + cross-encoder re-rank | [aos-1](frames/aos-1.webp) |
+| 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | [doctor-1](frames/doctor-1.webp), [doctor-2](frames/doctor-2.webp) |
 | 13 | Sports performance platform | Event-driven AI | 10 services, 11 209 lines of Python in the service code, 23 topic names over nine domains; 310 tests pass / 18 skip | [sports-1](frames/sports-1.webp), [sports-2](frames/sports-2.webp) |
 
-Eight of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
+Five of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
 rather show a measured table than a staged screenshot.
 
 ---
@@ -89,6 +89,42 @@ project. File tools honour each project's own `.gitignore` plus a fixed blocklis
 refuses to bind to a public address unless a shared token is set, and the token is compared without
 leaking its timing.
 
+### Superstep Agent
+
+![Superstep pipeline, before a run](frames/superstep-1.webp)
+
+A programming task is planned into a graph and run by five LangGraph nodes over a SQLite checkpointer
+on a Kafka backbone; the reviewer's verdict routes a rejected result back to the coder instead of
+ending the run, and each stage announces itself into the frame the dashboard renders, so a run can be
+replayed rather than guessed at from logs. The frame is the interface at rest — the compiled DAG, the
+live WebSocket chip reading `Свързан`, and empty output panels. Filling them would have meant
+submitting a task, which writes a run, checkpoints and messages.
+
+### AOS-Architect
+
+![AOS-Architect ready state](frames/aos-1.webp)
+
+An L3 infrastructure support agent for Nutanix AOS that runs entirely on local models: a FastAPI
+service answering from vendor documentation through hybrid pgvector search with a cross-encoder
+re-rank, reading live cluster state through eight Prism Central tools, and scoring its own answers
+with an evaluation framework rather than trusting a demo. The model chip reads
+`qwen3-coder:30b - unknown provider` because the picker resolves the model but not which bridge
+served it; that is a defect in the running build, and it is in the frame rather than edited out.
+
+### AI Infrastructure Doctor
+
+![Doctor overview](frames/doctor-1.webp)
+![Doctor Command Center](frames/doctor-2.webp)
+
+One engine measuring GPU, CUDA, Docker, vLLM, Ollama, LM Studio and HuggingFace caches behind a CLI,
+a REST control plane and a streaming command runner, with the history kept in SQLite so a trend is a
+query. Backends are found by scanning port windows rather than trusting one hardcoded port. The
+overview is the machine idle: health score 82, 21 815 of 24 463 MB VRAM committed at 0 % utilisation
+and 6.8 W — a resident, unloaded-traffic model, which is exactly the state a VRAM budget has to be
+enforced against. The four `FAIL` chips are the tool reporting honestly: vLLM is not running on this
+machine right now, and the checks that depend on it fail rather than pass by default. The project's
+own README keeps a Known gaps list of twelve defects against file and line.
+
 ### Sports performance platform
 
 ![Sports deck overview](frames/sports-1.webp)
@@ -130,24 +166,36 @@ recording is a click that changes system state.
 
 ## How these frames were made safe to publish
 
-Not a claim — a procedure, run on 2026-12-06 against the live dashboards and re-run on 2026-12-07
-for the sports frames.
+Not a claim — a procedure, run on 2026-12-06 against the live dashboards, re-run on 2026-12-07 for
+the sports frames, and re-run again the same day for the Doctor, AOS-Architect and Superstep frames.
 
 1. A throwaway headless Chrome (its own `--user-data-dir`, no personal profile) drives each
-   interface over CDP at 1440×900.
+   interface over CDP at 1440×814 and the frame is published at 1200×679. The profile keeps its own
+   storage, so each capture clears `localStorage` and reloads first — otherwise a single-page app
+   resumes where the last session left it and every tab photographs the same view.
 2. Before every capture, the host name and every Windows absolute path are replaced **in the DOM** —
    in text nodes and in attributes, because the host string also appeared in a `title` attribute.
    The walk covers descendant attributes, not just the root's; that gap was found by testing the
-   scrubber against a marker I planted myself rather than against a page I hoped was clean. A
-   `MutationObserver` re-applies the rewrite where a dashboard polls the value back, and the wait
-   before each shot is what catches the re-render in the sports deck. The replacement is rejected if
-   it still matches the pattern it replaces, which is a loop I actually hit once.
+   scrubber against a marker I planted myself rather than against a page I hoped was clean. For the
+   infrastructure panels the rule set also rewrites RFC 1918 addresses, MACs, bearer and basic
+   credentials, corporate suffixes and tunnel hosts. A `MutationObserver` re-applies the rewrite
+   where a dashboard polls the value back, and the wait before each shot is what catches the
+   re-render in the sports deck. The replacement is rejected if it still matches the pattern it
+   replaces, which is a loop I actually hit once.
 3. The DOM is then scanned for the markers that matter on this machine, and only after that the
-   screenshot is taken — so the number describes the pixels. Every probe counts globally: a
-   non-global regex caps a match count at 1, which would turn forty leaks into a publishable one.
-4. The probe is tested before it is trusted — a host name, a UNC path, a Windows path and an e-mail
-   are written into the live page, and the scan must report them (measured: 5 / 1 / 2 / 1) before the
-   rewrite and nothing after it. A gate that has never seen a positive is not a gate.
+   screenshot is taken — so the number describes the pixels. The scan runs on a clone with `script`,
+   `style`, `template`, `noscript`, `link` and `meta` removed, because the raw HTML carries inline
+   source where a path written as an escaped string inside the app's own code matches the probe and
+   reports a leak no viewer can ever see. An IPv4 count that includes `127.0.0.1` is not a
+   disclosure either, so loopback and RFC 1918 are subtracted before a public address is claimed.
+   Every probe counts globally: a non-global regex caps a match count at 1, which would turn forty
+   leaks into a publishable one.
+4. The probe is tested before it is trusted — a host name, a UNC path, a Windows path, a Unix home,
+   an e-mail, two private addresses, a MAC, a bearer token, a corporate domain and a token prefix
+   are written into the live page, and the scan must report them (measured 5 / 2 / 1 / 2 / 1 / 2 / 1
+   / 1 / 1 / 1) before the rewrite and nothing after it. The token prefix is the one marker that is
+   flagged rather than rewritten: hiding a credential in a screenshot is not the same as not putting
+   one there. A gate that has never seen a positive is not a gate.
 
 | Frame | host name | e-mail | WSL UNC | Unix home | token / tunnel | absolute paths |
 |---|---|---|---|---|---|---|
@@ -157,14 +205,20 @@ for the sports frames.
 | ai-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | nexus-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | mcp-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| superstep-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| aos-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| doctor-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| doctor-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sports-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sports-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Two frames were thrown away by this gate rather than published: an artifacts view where every row
 carried a local test path, and an overview whose server list includes a trading system that is not
-mine to exhibit. Two more were left out for the opposite reason — the pose-upload form and the
-voice-coach transcript are empty until a file or a live socket arrives, and making them look busy
-would have meant changing the system to decorate a screenshot.
+mine to exhibit. Three of the twelve frames — AOS-Architect's ready screen, the Superstep canvas and
+the Doctor's Command Center — show a system at rest on purpose, and two more are left out for the
+same reason: the pose-upload form and the voice-coach transcript stay empty until a file or a live
+socket arrives. Filling any of them would have meant running an inference, submitting a task or
+executing a diagnostic, and those change state.
 
 ## What this page does not claim
 
