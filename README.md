@@ -28,14 +28,16 @@ system, its logs and the measurement artifacts, opened on a call.
 | 06 | Local Windows SecOps AI team | Local AI security | 798 offline Python tests + 73 JS tests, no network and no model server required | [secops-1](frames/secops-1.webp), [secops-2](frames/secops-2.webp) |
 | 07 | AI System Enterprise Audit | Windows systems | 50 PowerShell modules on one output schema; 29 Vitest + 14 Rust tests, `svelte-check` 0 errors | — |
 | 08 | Universal MCP Server | MCP / DevOps tooling | 500 tests; 55 tools by registration (50 read-only, a 5-tool write group off by default), 3 resources, 12 prompts | [mcp-1](frames/mcp-1.webp) |
-| 09 | Hand-written Triton kernels | GPU / kernels | 195 pytest tests, 64 of them passing with no GPU present; 45 WITHIN NOISE / 10 faster / 13 slower recorded A/B outcomes | — |
+| 09 | Hand-written Triton kernels | GPU / kernels | 195 pytest tests, 64 of them passing with no GPU present; over the 8 committed runs, 52 compared A/B cells split 35 WITHIN NOISE / 12 faster / 5 slower | [triton-1](frames/triton-1.webp), [triton-2](frames/triton-2.webp) |
 | 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | [superstep-1](frames/superstep-1.webp) |
 | 11 | AOS-Architect (Nutanix L3 support agent) | Enterprise AI agent | 46 tests in 8 s; 8 Prism Central tools; pgvector hybrid search + cross-encoder re-rank | [aos-1](frames/aos-1.webp) |
 | 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | [doctor-1](frames/doctor-1.webp), [doctor-2](frames/doctor-2.webp) |
 | 13 | Sports performance platform | Event-driven AI | 10 services, 11 209 lines of Python in the service code, 23 topic names over nine domains; 310 tests pass / 18 skip | [sports-1](frames/sports-1.webp), [sports-2](frames/sports-2.webp) |
 
-Five of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
-rather show a measured table than a staged screenshot.
+Four of the thirteen have no frame here: they are CLI, infrastructure or library work, and I would
+rather show a measured table than a staged screenshot. The audit framework is the fourth — its browser
+preview refuses to show data without the native shell, and the report dashboard it generates renders
+four empty charts, which is a defect I would rather state than photograph.
 
 ---
 
@@ -89,27 +91,52 @@ project. File tools honour each project's own `.gitignore` plus a fixed blocklis
 refuses to bind to a public address unless a shared token is set, and the token is compared without
 leaking its timing.
 
+### Triton kernels
+
+![Triton measurement records](frames/triton-1.webp)
+
+![Triton launch page with four runs from 2026-12-07](frames/triton-2.webp)
+
+Kernels written by hand with the measurement discipline built around them: input validation before the
+launch, a benchmark that counts the bytes each compared path actually moves, and an A/B rule that
+refuses to call a result a win unless the median clears 1.5 times the spread observed between a path's
+own repeats. Across the eight runs committed to the repository that gives 52 compared cells splitting
+35 WITHIN NOISE, 12 faster and 5 slower, and 13 of the no-win cells had a median ratio of at least
+1.2× — the largest 1.43×, reported as no win. The frames are the dashboard after four benchmark jobs
+submitted from the launch form on 2026-12-07, each finished with exit code 0 and 67 log lines. One of
+those four landed while the GPU was busy with another process and reached a per-cell spread of 0.79;
+the rule still refused to call its 1.85× and 1.41× medians wins, which is the point of writing the
+threshold into the harness instead of into a slide.
+
 ### Superstep Agent
 
-![Superstep pipeline, before a run](frames/superstep-1.webp)
+![Superstep dashboard after a finished task](frames/superstep-1.webp)
 
 A programming task is planned into a graph and run by five LangGraph nodes over a SQLite checkpointer
 on a Kafka backbone; the reviewer's verdict routes a rejected result back to the coder instead of
 ending the run, and each stage announces itself into the frame the dashboard renders, so a run can be
-replayed rather than guessed at from logs. The frame is the interface at rest — the compiled DAG, the
-live WebSocket chip reading `Свързан`, and empty output panels. Filling them would have meant
-submitting a task, which writes a run, checkpoints and messages.
+replayed rather than guessed at from logs. This frame is one submitted task: `best_set(weight, reps)`
+generated, validated and documented, 55.9 s and 1 057 tokens at 41.7 tok/s, the completion card
+reading `Задача #ID-7838 завърши успешно`. The run an hour earlier is the more useful half of the
+evidence — with nothing resident in the model server, every rung of the ladder failed (400 could not
+load, 404 model absent, 400 again, then a cloud rung answering 402 because it wants credits) and the
+worker logged the task as an error with no code. Same build, same task; the difference is whether a
+coder model was loaded, and the frame is dated so the two runs are not confused.
 
 ### AOS-Architect
 
-![AOS-Architect ready state](frames/aos-1.webp)
+![AOS-Architect answering a data-locality question](frames/aos-1.webp)
 
 An L3 infrastructure support agent for Nutanix AOS that runs entirely on local models: a FastAPI
 service answering from vendor documentation through hybrid pgvector search with a cross-encoder
 re-rank, reading live cluster state through eight Prism Central tools, and scoring its own answers
-with an evaluation framework rather than trusting a demo. The model chip reads
-`qwen3-coder:30b - unknown provider` because the picker resolves the model but not which bridge
-served it; that is a defect in the running build, and it is in the frame rather than edited out.
+with an evaluation framework rather than trusting a demo. The frame is a data-locality question
+answered end to end on `qwen3-4b-instruct-2507` through LM Studio — the user turn, the structured
+reply with its placement rules, and the model chip naming the model that actually answered. The reply
+closes by citing the documentation chunk it retrieved. An earlier capture of this same screen showed
+the chip reading `qwen3-coder:30b - unknown provider`: the picker resolves the model but not which
+bridge served it, and the local library had already dropped that model. The defect is still in the
+build and is recorded as one; the stale chip is no longer what the frame shows.
 
 ### AI Infrastructure Doctor
 
@@ -168,6 +195,8 @@ recording is a click that changes system state.
 
 Not a claim — a procedure, run on 2026-12-06 against the live dashboards, re-run on 2026-12-07 for
 the sports frames, and re-run again the same day for the Doctor, AOS-Architect and Superstep frames.
+The Triton pages and the two agent frames were captured a third time the same day, with a submitted
+question and a finished run on screen.
 
 1. A throwaway headless Chrome (its own `--user-data-dir`, no personal profile) drives each
    interface over CDP at 1440×814 and the frame is published at 1200×679. The profile keeps its own
@@ -211,14 +240,19 @@ the sports frames, and re-run again the same day for the Doctor, AOS-Architect a
 | doctor-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sports-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sports-2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| triton-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| triton-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Two frames were thrown away by this gate rather than published: an artifacts view where every row
-carried a local test path, and an overview whose server list includes a trading system that is not
-mine to exhibit. Three of the twelve frames — AOS-Architect's ready screen, the Superstep canvas and
-the Doctor's Command Center — show a system at rest on purpose, and two more are left out for the
-same reason: the pose-upload form and the voice-coach transcript stay empty until a file or a live
-socket arrives. Filling any of them would have meant running an inference, submitting a task or
-executing a diagnostic, and those change state.
+Three frames were thrown away rather than published. Two were rejected by this gate: an artifacts view
+where every row carried a local test path, and an overview whose server list includes a trading system
+that is not mine to exhibit. The third was the AI System Audit report dashboard — it cleared the gate,
+but its four charts rendered at the canvas default with nothing drawn and a template fragment leaked
+into the Failed Modules card, so it photographs a generator defect instead of a running system.
+
+One frame — the Doctor's Command Center — shows a system at rest on purpose, and two panels inside the
+Sports frames, the pose-upload form and the voice-coach transcript, stay empty until a file or a live
+socket arrives. The rest were produced for the capture: an inference answered on camera, a submitted
+pipeline task, and four benchmark jobs run from the launch form.
 
 ## What this page does not claim
 
