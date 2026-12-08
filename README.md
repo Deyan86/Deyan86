@@ -29,7 +29,7 @@ system, its logs and the measurement artifacts, opened on a call.
 | 07 | AI System Enterprise Audit | Windows systems | 50 PowerShell modules on one output schema; 29 Vitest + 14 Rust + 616 PowerShell assertions, `svelte-check` 0 errors | [audit-1](frames/audit-1.webp), [audit-2](frames/audit-2.webp) |
 | 08 | Universal MCP Server | MCP / DevOps tooling | 500 tests; 55 tools by registration (50 read-only, a 5-tool write group off by default), 3 resources, 12 prompts | [mcp-1](frames/mcp-1.webp) |
 | 09 | Hand-written Triton kernels | GPU / kernels | 195 pytest tests, 64 of them passing with no GPU present; over the 8 committed runs, 52 compared A/B cells split 35 WITHIN NOISE / 12 faster / 5 slower | [triton-1](frames/triton-1.webp), [triton-2](frames/triton-2.webp) |
-| 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | [superstep-1](frames/superstep-1.webp) |
+| 10 | Superstep Agent | Autonomous pipeline | 5 LangGraph nodes over a SQLite checkpointer; 80 of 85 tests pass, 5 skip without containers | [superstep-1](frames/superstep-1.webp), [superstep-2](frames/superstep-2.webp) |
 | 11 | AOS-Architect (Nutanix L3 support agent) | Enterprise AI agent | 46 tests in 8 s; 8 Prism Central tools; pgvector hybrid search + cross-encoder re-rank | [aos-1](frames/aos-1.webp) |
 | 12 | AI Infrastructure Doctor | AI infrastructure / diagnostics | 126 tests pass / 2 skip; 22 REST + WebSocket paths; 29 whitelisted commands that never reach a shell | [doctor-1](frames/doctor-1.webp), [doctor-2](frames/doctor-2.webp) |
 | 13 | Sports performance platform | Event-driven AI | 10 services, 11 209 lines of Python in the service code, 23 topic names over nine domains; 310 tests pass / 18 skip | [sports-1](frames/sports-1.webp), [sports-2](frames/sports-2.webp) |
@@ -153,6 +153,28 @@ load, 404 model absent, 400 again, then a cloud rung answering 402 because it wa
 worker logged the task as an error with no code. Same build, same task; the difference is whether a
 coder model was loaded, and the frame is dated so the two runs are not confused.
 
+![Superstep DAG mid-run, with the live coder panel streaming](frames/superstep-2.webp)
+
+The second frame is the same interface about eight seconds into a different task, submitted on
+2026-12-08 at 17:57: Researcher and Coder marked done with their timings, Tester still pending, the
+edges lit, and the streaming panel reading `CODER ПИШЕ НА ЖИВО · 29.4 tok/s · 85 ток · 2.89 s`. That
+run finished at 77.3 s and 756 tokens. The server log behind it shows one run served by two different
+local models — `tiel-coder-35b-a3b` answering at 17:57:04 and 17:57:47, then LM Studio loading
+`north-mini-code-1.0` at 17:57:52 for the technical-writer stage — which is the model ladder doing its
+job across rungs rather than one model pinned to the whole graph. Whether the rung in between
+(`ollama qwen3-coder:30b`, which is not installed on this host) was attempted and rejected first is not
+visible from the server side; only the worker log would say, and I am not claiming it. The frame is a
+separate capture rather than a crop of the one above because the graph only exists while a run is live
+— after `END` the nodes unmount and the panel empties, so the finished-code view and the moving-graph
+view cannot come from a single screenshot.
+
+It is also framed the way it is for a measured reason. The six nodes span 950 × 218 graph pixels
+inside a canvas that is 348 × 378 CSS pixels wide, so fitting the whole chain means a scale of 0.33
+and node boxes about 50 pixels across — a shape, not a frame. At the application's own 0.6 zoom the
+canvas fits three stage nodes at a time (the probe measured 3 of 6 fully inside on the left half of
+the chain, 4 of 6 on the right, where the smaller `END` node joins in), which is what the dashboard
+itself displays while a run is moving, so the frame shows that instead of a shrunk diagram.
+
 ### AOS-Architect
 
 ![AOS-Architect answering a data-locality question](frames/aos-1.webp)
@@ -226,8 +248,9 @@ recording is a click that changes system state.
 Not a claim — a procedure, run on 2026-12-06 against the live dashboards, re-run on 2026-12-07 for
 the sports frames, and re-run again the same day for the Doctor, AOS-Architect and Superstep frames.
 The Triton pages and the two agent frames were captured a third time the same day, with a submitted
-question and a finished run on screen. The two audit frames were captured on 2026-12-08, after the
-generator defect that made their subject unusable was found and fixed.
+question and a finished run on screen. The two audit frames and the second Superstep frame were
+captured on 2026-12-08 — the audit pair after the generator defect that made its subject unusable was
+found and fixed, the Superstep one as a mid-run capture of the graph while it is still moving.
 
 1. A throwaway headless Chrome (its own `--user-data-dir`, no personal profile) drives each
    interface over CDP at 1440×814 and the frame is published at 1200×679. The profile keeps its own
@@ -266,6 +289,7 @@ generator defect that made their subject unusable was found and fixed.
 | nexus-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | mcp-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | superstep-1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| superstep-2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | aos-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | doctor-1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | doctor-2 | 0 | 0 | 0 | 0 | 0 | 0 |
